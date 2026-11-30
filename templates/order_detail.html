@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Bhejo · Order #{{ o['id'] }}{% endblock %}
+{% block content %}
+
+<a class="back" href="{{ url_for('dashboard') }}">← Orders</a>
+
+<section class="order-head">
+  <div>
+    <h2>{{ o['customer_name'] or 'Unnamed' }} · #{{ o['id'] }}</h2>
+    <div class="sub">{{ o['item_desc'] or '—' }}</div>
+    <div class="sub">{{ o['drop_address'] }} {{ o['drop_pincode'] }}</div>
+    <div class="sub">📞 {{ o['customer_phone'] or '—' }} · {{ o['distance_km'] }} km · {{ o['weight_kg'] }} kg</div>
+  </div>
+  <div class="order-pay">
+    {% if o['cod_amount'] and o['cod_amount'] > 0 %}
+      <span class="tag cod big">COD {{ o['cod_amount']|rupee }}</span>
+    {% else %}<span class="tag prepaid big">Prepaid</span>{% endif %}
+  </div>
+</section>
+
+{% if o['status'] == 'draft' and quotes %}
+<h3 class="section-h">Choose a courier</h3>
+<div class="quotes">
+  {% for q in quotes %}
+    {% if q.supported %}
+    <form class="quote {% if loop.first %}best{% endif %}" method="post"
+          action="{{ url_for('book_order', oid=o['id']) }}">
+      <input type="hidden" name="courier" value="{{ q.courier }}">
+      <div class="q-left">
+        <div class="q-name">{{ q.courier }}
+          {% if loop.first %}<span class="cheapest">cheapest</span>{% endif %}
+        </div>
+        <div class="q-eta">~{{ q.eta_min }} min · fee {{ q.delivery_fee|rupee }}{% if q.cod_fee %} + COD {{ q.cod_fee|rupee }}{% endif %} + platform {{ q.platform_fee|rupee }}</div>
+      </div>
+      <div class="q-right">
+        <div class="q-total">{{ q.seller_pays|rupee }}</div>
+        <button class="btn primary sm" type="submit">Book</button>
+      </div>
+    </form>
+    {% else %}
+    <div class="quote disabled">
+      <div class="q-left"><div class="q-name">{{ q.courier }}</div>
+        <div class="q-eta">unavailable — {{ q.reason }}</div></div>
+    </div>
+    {% endif %}
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if o['status'] != 'draft' %}
+<section class="booked-card">
+  <div class="bc-row"><span>Courier</span><b>{{ o['courier'] }}</b></div>
+  <div class="bc-row"><span>Tracking</span><b>{{ o['tracking_id'] }}</b></div>
+  <div class="bc-row"><span>Delivery fee</span><b>{{ o['delivery_fee']|rupee }}</b></div>
+  {% if o['cod_fee'] %}<div class="bc-row"><span>COD handling</span><b>{{ o['cod_fee']|rupee }}</b></div>{% endif %}
+  <div class="bc-row"><span>Platform fee</span><b>{{ o['platform_fee']|rupee }}</b></div>
+</section>
+
+<!-- status timeline -->
+<div class="timeline">
+  {% for s in flow %}
+    <div class="tl-step {% if flow.index(o['status']) >= loop.index0 %}done{% endif %}">
+      <span class="dot"></span>{{ s.replace('_',' ') }}
+    </div>
+  {% endfor %}
+</div>
+
+{% if o['status'] != 'delivered' %}
+<form method="post" action="{{ url_for('advance_status', oid=o['id']) }}">
+  <button class="btn" type="submit">Advance status →</button>
+  <span class="hint">(simulates courier webhook updates)</span>
+</form>
+{% else %}
+<p class="delivered-note">✅ Delivered.
+  {% if o['cod_amount'] and o['cod_amount'] > 0 %}
+    COD of {{ o['cod_amount']|rupee }} is now with the courier — track it in the
+    <a href="{{ url_for('reconciliation') }}">COD Ledger</a>.
+  {% endif %}
+</p>
+{% endif %}
+{% endif %}
+
+{% endblock %}

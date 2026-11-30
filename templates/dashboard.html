@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Bhejo · Orders{% endblock %}
+{% block content %}
+
+<section class="hero">
+  <div>
+    <div class="hello">{{ seller['business_name'] }}</div>
+    <div class="sub">Pickup: {{ seller['pickup_address'] }}</div>
+  </div>
+  <a class="btn primary" href="{{ url_for('new_order') }}">+ New order</a>
+</section>
+
+<section class="kpis">
+  <div class="kpi"><span class="n">{{ kpi.active }}</span><span class="l">Active</span></div>
+  <div class="kpi"><span class="n">{{ kpi.delivered }}</span><span class="l">Delivered</span></div>
+  <div class="kpi cod"><span class="n">{{ kpi.cod_pending|rupee }}</span><span class="l">COD owed to you</span></div>
+  <div class="kpi"><span class="n">{{ kpi.total_orders }}</span><span class="l">Total</span></div>
+</section>
+
+<!-- Paste a WhatsApp message straight in -->
+<form class="paste-box" action="{{ url_for('parse_paste') }}" method="post">
+  <label>Paste a WhatsApp order 👇</label>
+  <textarea name="wa_text" rows="3"
+    placeholder="Order for Priya Sharma 9876543210&#10;2 cotton kurtis, COD 1400&#10;Deliver to Flat 3B, Sunshine Apt, Andheri West 400058"></textarea>
+  <button class="btn" type="submit">Read order →</button>
+</form>
+
+<h2 class="section-h">Recent orders</h2>
+{% if orders %}
+<div class="orders">
+  {% for o in orders %}
+  <a class="order-row" href="{{ url_for('order_detail', oid=o['id']) }}">
+    <div class="or-main">
+      <div class="or-name">{{ o['customer_name'] or 'Unnamed' }}</div>
+      <div class="or-item">{{ o['item_desc'] or '—' }}</div>
+    </div>
+    <div class="or-meta">
+      {% if o['cod_amount'] and o['cod_amount'] > 0 %}
+        <span class="tag cod">COD {{ o['cod_amount']|rupee }}</span>
+      {% else %}<span class="tag prepaid">Prepaid</span>{% endif %}
+      <span class="status s-{{ o['status'] }}">{{ o['status'].replace('_',' ') }}</span>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<p class="empty">No orders yet. Paste a WhatsApp message above to create your first one.</p>
+{% endif %}
+
+{% endblock %}

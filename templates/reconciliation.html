@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Bhejo · COD Ledger{% endblock %}
+{% block content %}
+
+<h2 class="section-h">COD ledger</h2>
+<p class="parsed-note">The #1 headache for social sellers: tracking cash the courier
+collected but hasn't paid back yet. This is that ledger.</p>
+
+<section class="kpis">
+  <div class="kpi"><span class="n">{{ summary.in_transit|rupee }}</span><span class="l">COD in transit</span></div>
+  <div class="kpi cod"><span class="n">{{ summary.to_remit|rupee }}</span><span class="l">Collected · owed to you</span></div>
+  <div class="kpi"><span class="n">{{ summary.remitted|rupee }}</span><span class="l">Settled</span></div>
+</section>
+
+<h3 class="section-h">Owed to you (collected, not yet paid)</h3>
+{% if collected %}
+<table class="ledger">
+  <thead><tr><th>#</th><th>Customer</th><th>COD</th><th>Less fee</th><th>Net</th><th></th></tr></thead>
+  <tbody>
+  {% for o in collected %}
+    <tr>
+      <td>{{ o['id'] }}</td>
+      <td>{{ o['customer_name'] }}</td>
+      <td>{{ o['cod_amount']|rupee }}</td>
+      <td class="muted">−{{ o['cod_fee']|rupee }}</td>
+      <td><b>{{ (o['cod_amount'] - o['cod_fee'])|rupee }}</b></td>
+      <td>
+        <form method="post" action="{{ url_for('settle', oid=o['id']) }}">
+          <button class="btn sm" type="submit">Mark remitted</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="empty">Nothing collected and pending. 🎉</p>{% endif %}
+
+{% if pending %}
+<h3 class="section-h">In transit (COD not collected yet)</h3>
+<table class="ledger">
+  <tbody>
+  {% for o in pending %}
+    <tr><td>{{ o['id'] }}</td><td>{{ o['customer_name'] }}</td>
+        <td>{{ o['cod_amount']|rupee }}</td>
+        <td class="muted">{{ o['status'].replace('_',' ') }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+{% if remitted %}
+<h3 class="section-h">Settled</h3>
+<table class="ledger muted-table">
+  <tbody>
+  {% for o in remitted %}
+    <tr><td>{{ o['id'] }}</td><td>{{ o['customer_name'] }}</td>
+        <td>{{ (o['cod_amount'] - o['cod_fee'])|rupee }}</td><td>✅ remitted</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Bhejo · New order{% endblock %}
+{% block content %}
+
+<h2 class="section-h">New order</h2>
+
+<!-- ============ QUICK CAPTURE (voice / paste / photo) ============ -->
+<div class="capture-card">
+  <div class="capture-head">
+    <span>⚡ Capture the order</span>
+    {% if ai_enabled %}
+      <span class="ai-badge on">AI on · {{ ai_provider }}</span>
+    {% else %}
+      <span class="ai-badge off">offline parser</span>
+    {% endif %}
+  </div>
+  <p class="capture-sub">Forward a WhatsApp voice note, paste the DM, or snap a screenshot — Bhejo reads out the order.</p>
+
+  <form method="post" action="{{ url_for('capture') }}" enctype="multipart/form-data" id="captureForm">
+    <div class="capture-tools">
+      <button type="button" class="mic-btn" id="micBtn" aria-label="Speak the order">
+        🎤 <span id="micLabel">Speak</span>
+      </button>
+      {% if ai_enabled %}
+      <label class="photo-btn" title="Upload an order screenshot">
+        📸 Photo
+        <input type="file" name="order_image" accept="image/*" id="photoInput" hidden>
+      </label>
+      <span class="photo-name" id="photoName"></span>
+      {% endif %}
+    </div>
+
+    <textarea name="wa_text" id="waText" rows="4"
+      placeholder="e.g.  Priya ke liye order — 9876543210, 2 cotton kurti, COD 1400, pata Flat 3B Sunshine Apt Andheri West 400058"></textarea>
+
+    <button class="btn primary wide" type="submit">Read my order →</button>
+    <p class="mic-hint" id="micHint"></p>
+  </form>
+</div>
+
+{% if draft %}
+<p class="parsed-note">
+  ✨ Read from your {{ capture.source if capture else 'message' }}{% if capture and capture.engine %}
+  <span class="engine-tag">by {{ 'rules (offline)' if capture.engine == 'rules' else capture.engine }}</span>{% endif %}
+  — check the fields and fix anything.
+</p>
+{% endif %}
+
+<!-- ============ EDITABLE ORDER FORM ============ -->
+<form class="form" method="post" action="{{ url_for('new_order') }}">
+  <div class="grid2">
+    <label>Customer name
+      <input name="customer_name" value="{{ draft.customer_name if draft else '' }}" placeholder="Priya Sharma">
+    </label>
+    <label>Phone
+      <input name="customer_phone" value="{{ draft.customer_phone if draft else '' }}" placeholder="9876543210">
+    </label>
+  </div>
+
+  <label>Items
+    <input name="item_desc" value="{{ draft.item_desc if draft else '' }}" placeholder="2 cotton kurtis">
+  </label>
+
+  <label>Drop address
+    <textarea name="drop_address" rows="2" placeholder="Flat 3B, Sunshine Apt, Andheri West">{{ draft.drop_address if draft else '' }}</textarea>
+  </label>
+
+  <div class="grid3">
+    <label>Drop pincode
+      <input name="drop_pincode" value="{{ draft.drop_pincode if draft else '' }}" placeholder="400058">
+    </label>
+    <label>Distance (km)
+      <input name="distance_km" type="number" step="0.5" value="5" >
+    </label>
+    <label>Weight (kg)
+      <input name="weight_kg" type="number" step="0.5" value="1">
+    </label>
+  </div>
+
+  <label>COD amount (leave 0 if prepaid)
+    <input name="cod_amount" type="number" step="1"
+      value="{{ (draft.cod_amount|int) if draft and not draft.prepaid else 0 }}">
+  </label>
+
+  <button class="btn primary" type="submit">Compare courier rates →</button>
+</form>
+
+<script src="{{ url_for('static', filename='capture.js') }}"></script>
+{% endblock %}
