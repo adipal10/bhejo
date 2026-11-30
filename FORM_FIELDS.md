@@ -23,7 +23,7 @@ Backend: Python 3, Flask, SQLite (standard library), server-rendered Jinja. AI e
 `https://github.com/adipal10/bhejo`  ← this becomes live once you push (see `GIT_PUSH.md`).
 
 ### Demo Video Link *(required)*
-Record the 2–3 min demo (`VIDEO_SCRIPT.md`), upload to YouTube (Unlisted is fine) or Drive (set "anyone with link"), paste the URL here.
+A ready-made narrated explainer is at **`Bhejo_demo_explainer.mp4`** (~95s, voiceover + captions over the real app). Upload it to YouTube (Unlisted is fine) or Drive ("anyone with link"), paste the URL here. Or record your own screen demo using `VIDEO_SCRIPT.md` for a stronger, live walkthrough.
 
 ### Deployed Link *(optional)*
 Leave blank, or run locally and paste `http://127.0.0.1:5059` (only reachable on your machine — a public deploy is optional).
