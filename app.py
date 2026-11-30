@@ -10,6 +10,7 @@ Run:
     open http://127.0.0.1:5059
 """
 
+import os
 import random
 import string
 from flask import Flask, render_template, request, redirect, url_for, flash
@@ -244,6 +245,49 @@ def rupee(v):
     return "₹" + f"{round(v):,}"
 
 
-if __name__ == "__main__":
+# --- boot: init DB and seed a demo so the live/hosted app is never empty ------
+# Runs on import too (e.g. under gunicorn on Render), not only via __main__.
+_DEMO = [
+    # name, phone, item, addr, pincode, dist, wt, cod, target_status
+    ("Priya Sharma", "9876543210", "2 cotton kurtis", "Flat 3B, Sunshine Apt, Andheri West", "400058", 7, 1.0, 1400, "delivered"),
+    ("Rahul Mehta", "9812345678", "1 candle hamper", "402, Green Meadows, Powai", "400076", 12, 2.0, 0, "in_transit"),
+    ("Sneha Iyer", "9900112233", "3 handmade earrings", "12 Rose Villa, Bandra", "400050", 4, 0.5, 850, "delivered"),
+    ("Amit Verma", "9765432109", "1 cake box 1kg", "Shop 5, Market Rd, Dadar", "400014", 9, 1.5, 1200, "booked"),
+]
+
+
+def seed_if_empty():
     db.init_db()
-    app.run(port=5059, debug=False)
+    conn = db.get_conn()
+    if conn.execute("SELECT COUNT(*) AS n FROM orders").fetchone()["n"] > 0:
+        conn.close()
+        return
+    for (name, phone, item, addr, pin, dist, wt, cod, target) in _DEMO:
+        remit = "pending" if cod > 0 else "na"
+        cur = conn.execute(
+            """INSERT INTO orders (seller_id, customer_name, customer_phone, drop_address,
+               drop_pincode, item_desc, distance_km, weight_kg, cod_amount, status,
+               remittance_status, created_at) VALUES (1,?,?,?,?,?,?,?,?,'draft',?,?)""",
+            (name, phone, addr, pin, item, dist, wt, cod, remit, db.now()),
+        )
+        oid = cur.lastrowid
+        q = couriers.cheapest(dist, wt, cod)
+        if q and target != "draft":
+            conn.execute(
+                """UPDATE orders SET status='booked', courier=?, delivery_fee=?, cod_fee=?,
+                   platform_fee=?, tracking_id=? WHERE id=?""",
+                (q["courier"], q["delivery_fee"], q["cod_fee"], q["platform_fee"],
+                 gen_tracking(), oid),
+            )
+            final_remit = "collected" if (target == "delivered" and cod > 0) else remit
+            conn.execute("UPDATE orders SET status=?, remittance_status=? WHERE id=?",
+                         (target, final_remit, oid))
+    conn.commit()
+    conn.close()
+
+
+seed_if_empty()  # runs on import (gunicorn/Render) and when run locally
+
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5059)), debug=False)

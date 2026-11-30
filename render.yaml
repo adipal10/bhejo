@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: bhejo
+    runtime: python
+    plan: free
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "gunicorn app:app --bind 0.0.0.0:$PORT --workers 1"
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      # Optional: add an AI key here in the Render dashboard to turn on
+      # LLM extraction + photo capture (the app works without it).
+      # - key: ANTHROPIC_API_KEY
+      #   sync: false
