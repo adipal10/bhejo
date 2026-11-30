@@ -26,7 +26,7 @@ Backend: Python 3, Flask, SQLite (standard library), server-rendered Jinja. AI e
 A ready-made narrated explainer is at **`Bhejo_demo_explainer.mp4`** (~95s, voiceover + captions over the real app). Upload it to YouTube (Unlisted is fine) or Drive ("anyone with link"), paste the URL here. Or record your own screen demo using `VIDEO_SCRIPT.md` for a stronger, live walkthrough.
 
 ### Deployed Link *(optional)*
-Leave blank, or run locally and paste `http://127.0.0.1:5059` (only reachable on your machine — a public deploy is optional).
+`https://bhejo-gxi9.onrender.com` — live on Render. Note: the Free plan sleeps after ~15 min idle, so open it a minute before judging to warm it up.
 
 ### Upload Solution Deck/PPT *(required, PDF ≤5MB)*
 `C:\Users\ADITYA\Desktop\viet\bhejo\Bhejo_Build2036_Deck.pdf`
